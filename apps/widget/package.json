@@ -1,0 +1,14 @@
+{
+  "name": "@tessella/widget",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "dev": "esbuild src/index.ts --bundle --format=iife --outfile=dist/widget.js --watch",
+    "build": "esbuild src/index.ts --bundle --minify --format=iife --target=es2017 --outfile=dist/widget.js",
+    "lint": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "esbuild": "^0.20.2",
+    "typescript": "^5.3.3"
+  }
+}

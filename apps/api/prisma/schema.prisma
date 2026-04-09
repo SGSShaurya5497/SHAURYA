@@ -1,0 +1,111 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PlanType {
+  starter
+  growth
+  enterprise
+}
+
+enum CategoryType {
+  marble
+  granite
+  tile
+  quartz
+}
+
+enum EventType {
+  open
+  visualize
+  download
+  share
+}
+
+model Brand {
+  id                   String          @id @default(uuid()) @db.Uuid
+  name                 String
+  email                String          @unique
+  passwordHash         String          @map("password_hash")
+  plan                 PlanType        @default(starter) @map("plan")
+  stripeCustomerId     String?         @map("stripe_customer_id")
+  stripeSubscriptionId String?         @map("stripe_subscription_id")
+  authUserId           String          @default(uuid()) @map("auth_user_id") @db.Uuid
+  createdAt            DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+  apiKeys              ApiKey[]
+  slabs                Slab[]
+  visualizations       Visualization[]
+  widgetEvents         WidgetEvent[]
+
+  @@map("brands")
+}
+
+model ApiKey {
+  id           String    @id @default(uuid()) @db.Uuid
+  brandId      String    @map("brand_id") @db.Uuid
+  key          String    @unique @db.VarChar(64)
+  usageCount   Int       @default(0) @map("usage_count")
+  monthlyLimit Int       @default(50) @map("monthly_limit")
+  lastUsed     DateTime? @map("last_used") @db.Timestamptz(6)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  brand        Brand     @relation(fields: [brandId], references: [id], onDelete: Cascade)
+
+  @@index([brandId], map: "idx_api_keys_brand_id")
+  @@index([key], map: "idx_api_keys_key")
+  @@map("api_keys")
+}
+
+model Slab {
+  id                String       @id @default(uuid()) @db.Uuid
+  brandId           String       @map("brand_id") @db.Uuid
+  name              String
+  category          CategoryType
+  sku               String
+  imageUrl          String       @map("image_url")
+  cloudinaryPublicId String?     @map("cloudinary_public_id")
+  active            Boolean      @default(true)
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  brand             Brand        @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  visualizations    Visualization[]
+
+  @@index([brandId], map: "idx_slabs_brand_id")
+  @@index([brandId, active], map: "idx_slabs_brand_active")
+  @@map("slabs")
+}
+
+model Visualization {
+  id               String    @id @default(uuid()) @db.Uuid
+  brandId          String    @map("brand_id") @db.Uuid
+  slabId           String?   @map("slab_id") @db.Uuid
+  outputUrl        String?   @map("output_url")
+  processingTimeMs Int?      @map("processing_time_ms")
+  widgetSessionId  String?   @map("widget_session_id")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  brand            Brand     @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  slab             Slab?     @relation(fields: [slabId], references: [id], onDelete: SetNull)
+
+  @@index([brandId], map: "idx_visualizations_brand")
+  @@index([createdAt(sort: Desc)], map: "idx_visualizations_time")
+  @@map("visualizations")
+}
+
+model WidgetEvent {
+  id        String    @id @default(uuid()) @db.Uuid
+  brandId   String    @map("brand_id") @db.Uuid
+  event     EventType
+  sessionId String?   @map("session_id")
+  timestamp DateTime  @default(now()) @db.Timestamptz(6)
+  metadata  Json?
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  brand     Brand     @relation(fields: [brandId], references: [id], onDelete: Cascade)
+
+  @@index([brandId], map: "idx_widget_events_brand")
+  @@index([sessionId], map: "idx_widget_events_session")
+  @@map("widget_events")
+}
